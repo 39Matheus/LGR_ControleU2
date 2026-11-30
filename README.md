@@ -179,3 +179,17 @@ Cada um dos **4 presets de questão completa** apresenta dados uma única vez, f
 O motor PDF/HTML da U3L1 foi generalizado apenas para ler `list_label`, com padrão `U3L1`, de forma que os relatórios antigos e o ZIP antigo continuam com os nomes e conteúdos da U3L1.
 
 Teste: `pytest -q tests/test_state_space_u3l2.py` ou `pytest -q` para a suíte completa.
+
+## Unidade 3 — Listas 3 e 4: sistemas discretos
+
+A nova tela **Unidade 3** apresenta quatro listas selecionáveis, mantendo integralmente as listas 1/2 e o módulo da U2. As listas 3/4 seguem o fluxo da U2: **preset opcional → operação → campos editáveis → conferência da entrada → resolução principal → PDF/HTML**, com gráficos de polos no plano-z (círculo unitário).
+
+**Lista U3L3:** Q1 estabilidade/controlabilidade/observabilidade discretas; Q2 realimentação K e observador L pelos polos desejados; Q3 discretização ZOH exata (T=1 s), seguida de K e L. Os ganhos manuscritos da Q2 foram conferidos: K≈[-15.264716,22.166508,1.358251] e L≈[-1.3567,0.879447,-2.054567].
+
+**Lista U3L4:** Q1 forma canônica controlável, ZOH e seguidor discreto para 0.5±0.2i e -0.1; Q2 testa a possibilidade de seguidor para ±0.5±0.5i. Na Q2, o sistema aumentado possui **posto 3 em vez de 4**, portanto a alocação dos quatro polos é matematicamente impossível para a planta dada; o app explica o posto e não inventa ganhos.
+
+**Método da apostila, §§7.11–7.18:** G=e^(AT), H=∫e^(At)B dt; Wc=[H,GH,...]; Wo=[C;CG;...]; K=−e_nᵀWc⁻¹q(G), L=q(G)Wo⁻¹e_n. Para o seguidor discreto usa-se o aumento Ĝ=[[G,H],[0,0]], Ĥ=[0,...,0,1]ᵀ, Ackermann para K̂ e a transformação da eq. (7.48) para k₂ e k₁, verificando polos e ganho DC=1.
+
+Cada questão completa gera **PDF e HTML com as mesmas contas**, sem duplicar os dados principais. Uma operação **individual editável** permite novos valores, inclusive matrizes singulares e polos complexos com vírgula. Os pacotes ZIP contêm **3 PDFs + 3 HTMLs (U3L3)**, **2 PDFs + 2 HTMLs (U3L4)**, e o pacote combinado de todas as quatro listas **13 PDFs + 13 HTMLs**.
+
+Validar: `pytest -q tests/test_u3_discrete.py` e `pytest -q`.
