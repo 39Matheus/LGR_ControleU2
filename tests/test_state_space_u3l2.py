@@ -110,3 +110,23 @@ def test_u3l2_accepts_decimal_comma_imaginary_poles():
     assert _poles('-1+0,1i; -1-0.1i; -5; -12') == [
         -1+sp.I/10, -1-sp.I/10, -5, -12,
     ]
+
+
+@pytest.mark.parametrize("number", [1, 2, 3, 4])
+def test_u3l2_graphs_render_both_plots_for_every_preset(number, monkeypatch):
+    """Regressão: solve_preset_servo retorna (realização, StepServo), não StepServo."""
+    from ui import state_space_u3l2_view as view
+
+    plots = []
+    monkeypatch.setattr(view.st, "plotly_chart", lambda fig, **kwargs: plots.append(fig))
+    monkeypatch.setattr(
+        view.st, "caption",
+        lambda message: pytest.fail(f"A simulação não deveria falhar: {message}"),
+    )
+
+    view._servo_graphs_for_preset(number)
+
+    assert len(plots) == 2
+    assert all(fig.data for fig in plots)
+    assert "Polos" in str(plots[0].layout.title.text)
+    assert "degrau" in str(plots[1].layout.title.text)

@@ -64,7 +64,7 @@ def _all_zip():
 def _servo_graphs_for_preset(number):
     """Conferência visual contínua para a U3L2, como os gráficos do modo U2."""
     from core.state_space_u3l2 import solve_preset_servo
-    design = solve_preset_servo(number)
+    _, design = solve_preset_servo(number)
     pts = [complex(sp.N(x)) for x in design.desired_poles]
     plot = go.Figure()
     plot.add_vline(x=0,line_dash="dash",line_color="#b0bccb")
