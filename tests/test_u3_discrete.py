@@ -96,3 +96,48 @@ def test_all_four_lists_zip_includes_13_pdfs_and_13_htmls():
         assert sum(name.endswith('.pdf') for name in names)==13
         assert sum(name.endswith('.html') for name in names)==13
         assert all(f'{label}/{label}_Questao_1.pdf' in names for label in ('U3L1','U3L2','U3L3','U3L4'))
+
+
+def test_streamlit_cached_exports_accept_documents_and_keep_results_separate():
+    """Regressão: Streamlit não conseguia gerar PDF/HTML na L3 e na L4."""
+    from dataclasses import replace
+    from ui.u3_discrete_view import _pdf, _html, _document_signature
+
+    l3 = solve_question('U3L3', 1)
+    l4 = solve_question('U3L4', 2)
+    assert _document_signature(l3) != _document_signature(l4)
+
+    pdf_l3 = _pdf(l3)
+    pdf_l4 = _pdf(l4)
+    html_l3 = _html(l3)
+    html_l4 = _html(l4)
+
+    assert pdf_l3.startswith(b'%PDF-')
+    assert pdf_l4.startswith(b'%PDF-')
+    assert b'U3L3' in html_l3 and b'U3L4' in html_l4
+    assert html_l3 != html_l4
+    assert _pdf(l3) == pdf_l3  # segunda chamada usa cache corretamente
+    assert _html(l4) == html_l4
+
+    edited = replace(l3, title=l3.title + ' (dados alterados)')
+    assert _document_signature(edited) != _document_signature(l3)
+    assert b'dados alterados' in _html(edited)
+
+
+def test_streamlit_cache_signature_includes_math_steps_and_charts():
+    """Não reutilizar relatórios se o usuário editar matrizes, polos ou etapas."""
+    from dataclasses import replace
+    from ui.u3_discrete_view import _document_signature
+
+    original = solve_question('U3L3', 1)
+    first = original.sections[0]
+    changed_step = replace(first.steps[0], value='Matriz G alterada')
+    changed_first = replace(first, steps=(changed_step,) + first.steps[1:])
+    edited = replace(original, sections=(changed_first,) + original.sections[1:])
+    assert _document_signature(edited) != _document_signature(original)
+
+    with_chart = next(section for section in original.sections if section.chart)
+    new_chart = replace(with_chart, chart=tuple(with_chart.chart) + (99,))
+    sections = tuple(new_chart if section is with_chart else section for section in original.sections)
+    chart_edited = replace(original, sections=sections)
+    assert _document_signature(chart_edited) != _document_signature(original)
