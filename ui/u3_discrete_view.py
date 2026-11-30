@@ -34,14 +34,43 @@ def _complete(label,number):
     return solve_question(label,number)
 
 
+def _document_signature(document):
+    """Chave baseada no conteúdo integral, não na identidade do objeto.
+
+    Streamlit não sabe calcular o hash de certos objetos do SymPy usados
+    nos gráficos. Cada alteração nas contas ou nos polos muda esta chave.
+    """
+    return (
+        document.list_label,
+        document.number,
+        document.title,
+        tuple(
+            (
+                section.title,
+                tuple((step.kind, step.value) for step in section.steps),
+                tuple(str(pole) for pole in section.chart),
+            )
+            for section in document.sections
+        ),
+    )
+
+
 @st.cache_data(show_spinner=False)
+def _cached_export(format_name, signature, _document):
+    """Somente _document é ignorado: a chave textual contém todos os dados."""
+    if format_name == "pdf":
+        return build_pdf(_document)
+    if format_name == "html":
+        return build_html(_document)
+    raise ValueError(f"Formato de exportação desconhecido: {format_name}")
+
+
 def _pdf(document):
-    return build_pdf(document)
+    return _cached_export("pdf", _document_signature(document), document)
 
 
-@st.cache_data(show_spinner=False)
 def _html(document):
-    return build_html(document)
+    return _cached_export("html", _document_signature(document), document)
 
 
 @st.cache_data(show_spinner=False)
