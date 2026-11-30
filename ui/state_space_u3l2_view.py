@@ -3,6 +3,9 @@ import re
 
 import streamlit as st
 import sympy as sp
+import numpy as np
+import plotly.graph_objects as go
+from scipy import signal
 
 from core.state_space import S, controllable_canonical
 from core.state_space_steps import canonical_steps
@@ -57,6 +60,43 @@ def _all_zip():
     return build_all_state_space_zip(solve_full_question)
 
 
+
+def _servo_graphs_for_preset(number):
+    """Conferência visual contínua para a U3L2, como os gráficos do modo U2."""
+    from core.state_space_u3l2 import solve_preset_servo
+    design = solve_preset_servo(number)
+    pts = [complex(sp.N(x)) for x in design.desired_poles]
+    plot = go.Figure()
+    plot.add_vline(x=0,line_dash="dash",line_color="#b0bccb")
+    plot.add_trace(go.Scatter(
+        x=[x.real for x in pts], y=[x.imag for x in pts],
+        mode="markers+text",name="Polos projetados",
+        marker=dict(symbol="x",size=12,color="#245b8c"),
+        text=[f"{x.real:.3g}{x.imag:+.3g}i" if abs(x.imag)>1e-8 else f"{x.real:.3g}" for x in pts],
+        textposition="top center",
+    ))
+    plot.update_layout(template="plotly_white",height=330,
+                       title="Polos no plano s — estabilidade à esquerda do eixo imaginário",
+                       xaxis_title="Re(s)",yaxis_title="Im(s)")
+    st.plotly_chart(plot,use_container_width=True,key=f"u3l2_pole_plot_{number}")
+    try:
+        A=np.array(design.closed_loop_A.evalf(),dtype=float)
+        B=np.array(design.reference_B.evalf(),dtype=float)
+        C=np.array(design.output_C.evalf(),dtype=float)
+        t=np.linspace(0,15,500)
+        model=signal.StateSpace(A,B,C,[[0.0]])
+        tout,yout=signal.step(model,T=t)
+        graph=go.Figure()
+        graph.add_trace(go.Scatter(x=tout,y=np.asarray(yout).reshape(-1),mode="lines",name="y(t)"))
+        graph.add_hline(y=1,line_dash="dash",line_color="#879db8")
+        graph.update_layout(template="plotly_white",height=330,
+                            title="Resposta do seguidor ao degrau unitário",
+                            xaxis_title="t (s)",yaxis_title="y(t)")
+        st.plotly_chart(graph,use_container_width=True,key=f"u3l2_step_plot_{number}")
+    except (TypeError,ValueError,ArithmeticError) as exc:
+        st.caption(f"Simulação numérica complementar indisponível: {exc}")
+
+
 def _complete_mode():
     st.caption("Uma questão inteira por preset: itens a) e b) aparecem juntos; na questão 2 há apenas o projeto pedido.")
     number=st.selectbox("Questão completa",list(QUESTION_TITLES),
@@ -79,6 +119,8 @@ def _complete_mode():
         st.divider()
         st.markdown("### "+sec.title)
         _render_steps(sec.steps)
+    with st.expander("Verificação gráfica e resposta temporal (opcional)"):
+        _servo_graphs_for_preset(number)
     st.divider()
     with st.expander("Pacote completo para entrega — 4 PDFs + 4 HTMLs"):
         st.caption("Os oito arquivos são separados por questão e reunidos em um único ZIP.")
